@@ -140,7 +140,8 @@ export function stepWorld(world, dt, input) {
 
   // Throttle and airspeed: the engine pulls toward a throttle speed,
   // climbing bleeds knots, diving buys them back.
-  p.throttle = clamp(p.throttle + input.throttleDelta * dt * 0.55, 0, 1);
+  p.throttle = p.fuel <= 0 ? 0
+    : clamp(p.throttle + input.throttleDelta * dt * 0.55, 0, 1);
   const stalled = p.speedKt < COURSE.stallKt;
   p.pitch += (input.pitch * 0.5 - p.pitch) * Math.min(1, dt * 3.2);
   p.roll += (input.roll * 0.85 - p.roll) * Math.min(1, dt * 3.6);
@@ -227,7 +228,9 @@ export function stepWorld(world, dt, input) {
   const mission = currentMission(world);
   for (const ring of world.rings) {
     ring.flash = Math.max(0, ring.flash - dt);
-    if (ring.done) continue;
+    // A ring threaded early still counts when its mission comes round:
+    // fly it again to complete the mission, never a soft-lock.
+    if (ring.done && !(mission.type === "ring" && mission.ref === ring)) continue;
     const d = Math.hypot(ring.x - p.x, ring.y - p.y);
     if (d < ring.r * 0.92 && Math.abs(ring.alt - p.alt) < ring.r * 0.95) {
       ring.done = true;
@@ -274,12 +277,15 @@ export function stepWorld(world, dt, input) {
     const onRunway = Math.abs(p.x - r.x) < r.width / 2 &&
       p.y > r.y - r.length / 2 && p.y < r.y + r.length / 2;
     const aligned = Math.abs(angleDelta(p.heading, r.heading)) < 14;
-    if (onRunway && aligned && p.speedKt < 72 && p.vspeedFpm > -620) {
+    if (onRunway && aligned && p.speedKt < 72 && p.vspeedFpm > -620 &&
+        currentMission(world).type === "land") {
       const smooth = p.vspeedFpm > -260 && p.speedKt < 58;
       world.score += smooth ? 900 : 550;
       world.score += Math.round(p.fuel * 400) + p.hull * 150;
       world.state = "won";
       world.events.push("won");
+    } else if (onRunway && currentMission(world).type !== "land") {
+      return lose(world, "Down at the Dawn Gate with the mail still aboard — the villages wait in vain.");
     } else if (onRunway) {
       return lose(world, !aligned ? "Sideways onto the runway — she slewed into the hedge."
         : p.speedKt >= 72 ? "Too hot! She ran off the far end into the dawn mist."
