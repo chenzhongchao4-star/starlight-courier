@@ -1,0 +1,22 @@
+/* Starlight Courier page shell: the game is one canvas, letterboxed on a
+   deep-night backdrop so it reads as a cockpit window on any screen. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  background: radial-gradient(120% 90% at 50% 0%, #1b2a52 0%, #0a1024 55%, #05070f 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  overflow: hidden;
+}
+#stage { position: relative; width: min(100vw, calc(100vh * 16 / 9)); }
+#game {
+  display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 210, 140, .18);
+  cursor: crosshair; touch-action: none;
+}
+#hint {
+  position: absolute; left: 0; right: 0; bottom: -1.7em;
+  text-align: center; color: #93a5cf; font-size: 13px; letter-spacing: .04em;
+  pointer-events: none;
+}
